@@ -114,6 +114,7 @@ Record each result in a small table in your notebook: what you changed, what CI 
 1. Change `python-version` to `"3.13"`. Does the run still pass?
 2. Turn the job into a matrix that runs on both 3.12 and 3.13. How many jobs appear?
 3. Remove `--check` from the Black step. Why is the run now green even with untidy code, and why is that dangerous?
+4. In your first red run, the Flake8 step was **skipped** because Black failed first. Add `if: always()` to the Flake8 step and push untidy code again. What do you see now, and why is it more useful?
 
 ## Challenge (optional)
 
