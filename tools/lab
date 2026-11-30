@@ -80,7 +80,7 @@ def checks_doctor():
     mem_gb = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 1e9
     results.append(show(mem_gb >= 7, "Memory 7 GB or more", f"{mem_gb:.1f} GB"))
     free_gb = shutil.disk_usage(repo_root()).free / 1e9
-    results.append(show(free_gb >= 10, "Free disk 10 GB or more", f"{free_gb:.0f} GB"))
+    results.append(show(free_gb >= 6, "Free disk 6 GB or more", f"{free_gb:.0f} GB"))
     roll = read_roll()
     results.append(show(roll is not None, "Roll number set", f"roll {roll}" if roll is not None else "run: lab init <roll>"))
     return results
