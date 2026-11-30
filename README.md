@@ -6,6 +6,8 @@ Everything happens in **your own copy** of this repository, in a GitHub codespac
 
 ## P0: Set up your workspace
 
+Watch first: [P0 demo video (2 min)](https://youtu.be/5ryNV2tJsu8)
+
 1. Click **Use this template**, then **Create a new repository**.
 2. Name it `mlops-lab-<your roll number>`, keep it **Public**, and click **Create repository**.
 3. In your new repository, click **Code**, open the **Codespaces** tab and click **Create codespace on main**.
@@ -26,10 +28,10 @@ lab check p00
 
 ## Practicals
 
-| | Practical | Start with |
-|---|---|---|
-| P0 | Set up your workspace | the steps above |
-| P1 | Every push is checked automatically: GitHub Actions with Black and Flake8 | `lab start p01` |
+| | Practical | Start with | Demo video |
+|---|---|---|---|
+| P0 | Set up your workspace | the steps above | [2 min](https://youtu.be/5ryNV2tJsu8) |
+| P1 | Every push is checked automatically: GitHub Actions with Black and Flake8 | `lab start p01` | [3 min](https://youtu.be/7gM3DIFosyU) |
 
 Later practicals appear here in their week.
 

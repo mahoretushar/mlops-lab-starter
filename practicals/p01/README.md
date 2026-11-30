@@ -10,6 +10,7 @@
 | CO | CO1 |
 | Time | 2 hours |
 | You finish when | `lab check p01` shows every gate as PASS |
+| Demo video | [P1 step by step, 3 min](https://youtu.be/7gM3DIFosyU) |
 
 ## What you learn
 
