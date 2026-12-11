@@ -32,6 +32,7 @@ lab check p00
 |---|---|---|---|
 | P0 | Set up your workspace | the steps above | [2 min](https://youtu.be/5ryNV2tJsu8) |
 | P1 | Every push is checked automatically: GitHub Actions with Black and Flake8 | `lab start p01` | [3 min](https://youtu.be/7gM3DIFosyU) |
+| P2 | Tests that catch bad data: PyTest, Hypothesis and coverage in CI | `lab start p02` | coming soon |
 
 Later practicals appear here in their week.
 
