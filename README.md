@@ -36,6 +36,17 @@ lab check p00
 
 Later practicals appear here in their week.
 
+## Lab manual
+
+The manual comes one practical at a time. Print the front part once and each chapter in its week, read it before the lab, and bring it with your journal.
+
+| | File |
+|---|---|
+| Front part (index, evaluation, rules, how every practical works) | [00_Front_Part.pdf](manual/00_Front_Part.pdf) |
+| P0 Set up your workspace | [P0_Manual_Chapter.pdf](manual/P0_Manual_Chapter.pdf) |
+| P1 CI with Black and Flake8 | [P1_Manual_Chapter.pdf](manual/P1_Manual_Chapter.pdf) |
+| P2 Tests that catch bad data | [P2_Manual_Chapter.pdf](manual/P2_Manual_Chapter.pdf) |
+
 ## The `lab` command
 
 | Command | What it does |
