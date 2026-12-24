@@ -33,6 +33,7 @@ lab check p00
 | P0 | Set up your workspace | the steps above | [2 min](https://youtu.be/5ryNV2tJsu8) |
 | P1 | Every push is checked automatically: GitHub Actions with Black and Flake8 | `lab start p01` | [3 min](https://youtu.be/7gM3DIFosyU) |
 | P2 | Tests that catch bad data: PyTest, Hypothesis and coverage in CI | `lab start p02` | [3 min](https://youtu.be/UqoCTd211XM) |
+| P3 | Version a 1 GB dataset with DVC, store it on DagsHub, pull it in CI | `lab start p03` | [6 min](https://youtu.be/Os461bLqzfo) |
 
 Later practicals appear here in their week.
 
@@ -46,6 +47,7 @@ The manual comes one practical at a time. Print the front part once and each cha
 | P0 Set up your workspace | [P0_Manual_Chapter.pdf](manual/P0_Manual_Chapter.pdf) |
 | P1 CI with Black and Flake8 | [P1_Manual_Chapter.pdf](manual/P1_Manual_Chapter.pdf) |
 | P2 Tests that catch bad data | [P2_Manual_Chapter.pdf](manual/P2_Manual_Chapter.pdf) |
+| P3 Version data with DVC | [P3_Manual_Chapter.pdf](manual/P3_Manual_Chapter.pdf) |
 
 ## The `lab` command
 
