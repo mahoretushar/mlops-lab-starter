@@ -52,21 +52,25 @@ It takes about a minute and writes a file of about 1 GB. Try `git add data/raw/l
 
 ### 4. Create your Azure storage and copy its key
 
-You do this once, in the browser. If Azure does not accept your sign-up, skip to **No Azure account?** at the end of this guide.
+You do this once, in the browser. The **Azure setup guide** (`manual/P3_Azure_Setup_Guide.pdf` in the starter repository, and on the course page) shows every screen below with a picture. If Azure does not accept your sign-up, skip to **No Azure account?** at the end of this guide.
 
 1. Open [azure.microsoft.com/free/students](https://azure.microsoft.com/free/students), click **Start free** and sign in with your **ICEM email**. Finish the student verification. No card is needed.
-2. Open [portal.azure.com](https://portal.azure.com). In the search box at the top type **Storage accounts** and open it. Click **Create**.
+2. Open [portal.azure.com](https://portal.azure.com). On the home page click **Storage accounts**. If you see **You're almost there!**, click **Refresh**. Click **+ Create**.
 3. Fill in the **Basics** tab:
    - **Subscription:** Azure for Students
    - **Resource group:** click **Create new**, type `mlops-lab`, click **OK**
    - **Storage account name:** `saffron` + your roll number + your initials, all lowercase, for example `saffron98tm`. Only letters and digits, 3 to 24 characters. If the name is taken, add another letter.
-   - **Region:** (Asia Pacific) Central India
-   - **Primary service:** Azure Blob Storage or Azure Data Lake Storage Gen 2
-   - **Performance:** Standard. **Redundancy:** Locally-redundant storage (LRS)
-4. Click **Review + create**, then **Create**. After about a minute click **Go to resource**.
-   If the deployment fails with *disallowed by Azure* or *region*, your subscription allows only some regions: the error lists them. Create the account again and pick one region from that list.
-5. In the left menu open **Data storage**, then **Containers**. Click **+ Container** (or **+ Add container**), name it `dvc`, click **Create**.
-6. In the left menu open **Security + networking**, then **Access keys**. Under **key1**, click **Show** next to **Connection string** and copy it. Treat it like a password: anybody with it can read and delete your storage.
+   - **Region:** (Asia Pacific) East Asia
+   - **Primary service:** Azure Blob Storage or Azure Data Lake Storage
+   - **Primary workload:** leave it empty
+   - **Performance:** Standard
+   - **Redundancy:** change it to **Locally redundant storage (LRS)**. The form starts on GRS, which costs twice as much.
+4. Click **Review and create** at the bottom. Wait until the page stops saying *Validating*, then click **Create**. After about a minute you see **Your deployment is complete**: click **Go to resource**.
+   If you see **Validation failed** and the details say **RequestDisallowedByAzure**, your subscription does not allow that region. Find the regions it allows: type **Policy** in the search box at the top, open **Policy**, then **Assignments**, then **Allowed resource deployment regions**; the **Parameters** tab lists them. Close the storage form with the **X** at the top right, click **+ Create** again (the resource group `mlops-lab` now exists, so choose it from the list), and pick one of the allowed regions.
+5. In the left menu open **Data storage**, then **Containers**. Click **+ Add container**, type `dvc` as the name, and click **Create** at the bottom of the panel.
+6. In the left menu open **Security + networking**, then **Access keys**. Under **key1**, click **Show** next to **Connection string**, then the copy icon at the end of the box. Treat it like a password: anybody with it can read and delete your storage.
+
+Your 2 GB of data uses only a few cents of your credit each month.
 
 ### 5. Tell DVC where the storage is
 
@@ -79,7 +83,27 @@ dvc remote modify storage account_name <account>
 cat .dvc/config
 ```
 
-`azure://dvc` means the container `dvc` in your storage account. Now give DVC the key. The first line asks for the connection string without showing it: paste it and press Enter (nothing appears on the screen, which is normal). `--local` writes it into `.dvc/config.local`, a file DVC never lets Git commit:
+`azure://dvc` means the container `dvc` in your storage account.
+
+**Started P3 on DagsHub before the change?** Your repository already has a DVC remote and the old DagsHub token. In place of the first block above run these lines (with your account name), then give DVC the key as below:
+
+```bash
+rm -f .dvc/config.local
+dvc remote add -d -f storage azure://dvc
+dvc remote modify storage account_name <account>
+```
+
+`-f` replaces the DagsHub remote. Removing `.dvc/config.local` deletes the old token; DVC refuses to start while it is still there. Your versions are not in Azure yet, so push each one again, then replace your `data.yml` with the one in step 8 and do step 9:
+
+```bash
+git log --oneline -- data/raw/loans_big.csv.dvc
+git checkout <v1-commit> -- data/raw/loans_big.csv.dvc
+dvc checkout && dvc push
+git checkout HEAD -- data/raw/loans_big.csv.dvc
+dvc checkout && dvc push
+```
+
+If `dvc checkout` says a file is missing from the cache, run that version's command from `lab variant`, then `dvc commit -f data/raw/loans_big.csv.dvc` and `dvc push`. Now give DVC the key. The first line asks for the connection string without showing it: paste it and press Enter (nothing appears on the screen, which is normal). `--local` writes it into `.dvc/config.local`, a file DVC never lets Git commit:
 
 ```bash
 read -s -p "Connection string: " KEY; echo
@@ -103,7 +127,7 @@ The pointer file holds the `md5` and the `size` of your data. Write the MD5 in y
 dvc push
 ```
 
-About a minute later the data is in your Azure storage. In the portal, open your storage account, **Containers**, `dvc`: it now holds a folder `files` with your data inside. Now commit only the small files:
+About two minutes later (`1 file pushed`) the data is in your Azure storage. In the portal, open your storage account, **Containers**, `dvc`: it now holds a folder `files` with your data inside. Now commit only the small files:
 
 ```bash
 git add .gitignore .dvc/config .dvc/.gitignore .dvcignore data/raw/loans_big.csv.dvc
@@ -155,7 +179,7 @@ git push
 
 ### 9. Watch it fail, then add the secret
 
-In the **Actions** tab, the **data** run turns **red**. Open the failed step: DVC could not get the data because the runner has no key. `lab check p03` looks for this red run.
+In the **Actions** tab, the **data** run turns **red**. Open the failed step **Pull the data from Azure**: it says *Connection string is either blank or malformed*, because the runner has no key yet. `lab check p03` looks for this red run.
 
 Add the key as a secret: on GitHub, open your repository, **Settings**, **Secrets and variables**, **Actions**, **New repository secret**. Name: `AZURE_STORAGE_CONNECTION_STRING`. Secret: your connection string from step 4. Click **Add secret**. DVC reads this variable when `.dvc/config.local` is not there, as on the runner.
 

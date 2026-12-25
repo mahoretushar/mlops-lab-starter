@@ -618,6 +618,33 @@ def pointer_md5(text):
     return m.group(1) if m else None
 
 
+def remote_has(md5s):
+    """Which of these md5s the default DVC remote holds, asked with the remote as it is set up now.
+
+    dvc status --cloud --all-commits reads each old commit's .dvc/config, so a repository that once
+    pointed at another storage fails there; asking for each version's md5 avoids that."""
+    py = sys.executable
+    exe = shutil.which("dvc")
+    if exe:
+        try:
+            first = Path(exe).open("rb").readline().decode(errors="ignore")
+            if first.startswith("#!") and "python" in first and not first.split()[0].endswith("env"):
+                py = first[2:].split()[0]
+        except OSError:
+            pass
+    code = ("import json, sys\nfrom dvc.repo import Repo\n"
+            "odb = Repo('.').cloud.get_remote_odb(hash_name='md5')\n"
+            "print(json.dumps({m: odb.exists(m) for m in sys.argv[1:]}))")
+    ok, out = run([py, "-c", code, *sorted(md5s)], timeout=600)
+    if ok:
+        try:
+            return json.loads(out.splitlines()[-1]), ""
+        except (ValueError, IndexError):
+            pass
+    lines = [l for l in out.splitlines() if l.strip()]
+    return None, (lines[-1] if lines else "dvc could not reach the storage")[:60]
+
+
 def dataset_is_yours(roll):
     """The first rows of data/raw/loans_big.csv must be the ones this roll's generate command writes."""
     v = variant(roll)["p03"]
@@ -689,11 +716,21 @@ def check_p03():
     ok, out = run(["dvc", "status"], timeout=600)
     results.append(show(ok and "up to date" in out, "Your file matches its pointer (dvc status)",
                         "" if ok and "up to date" in out else (out.splitlines() or [""])[0][:60]))
-    ok, out = run(["dvc", "status", "--cloud", "--all-commits"], timeout=600)
-    synced = ok and "in sync" in out
-    results.append(show(synced, "Every version is in your " + ("codespace storage" if local else "Azure storage")
-                        + " (dvc push)", "" if synced else ("run dvc push" if ok else (out.splitlines() or [""])[-1][:60])))
     ok, log = run(["git", "log", "--format=%H", "--", DATA + ".dvc"])
+    versions = {pointer_md5(run(["git", "show", f"{h}:{DATA}.dvc"])[1]) for h in log.split()} - {None}
+    if ptr.exists() and pointer_md5(ptr.read_text()):
+        versions.add(pointer_md5(ptr.read_text()))
+    held, err = remote_has(versions) if versions else ({}, "")
+    synced = bool(versions) and held is not None and all(held.values())
+    missing = sum(1 for v in (held or {}).values() if not v)
+    local_cfg = ROOT / ".dvc" / "config.local"
+    has_key = (local_cfg.exists() and "connection_string" in local_cfg.read_text()) \
+        or bool(os.environ.get("AZURE_STORAGE_CONNECTION_STRING"))
+    if not local and not synced and not err and not has_key:
+        err = "no key: give DVC your connection string (step 5)"
+    results.append(show(synced, "Every version is in your " + ("codespace storage" if local else "Azure storage")
+                        + " (dvc push)", "" if synced else (err or (f"{missing} version(s) missing: run dvc push"
+                                                                     if versions else "run dvc add and dvc push"))))
     versions = {pointer_md5(run(["git", "show", f"{h}:{DATA}.dvc"])[1]) for h in log.split()} - {None}
     results.append(show(len(versions) >= 2, "Two data versions committed", f"{len(versions)} found"))
     head_ptr = pointer_md5(ptr.read_text()) if ptr.exists() else None
