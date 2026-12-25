@@ -10,7 +10,7 @@
 | CO | CO2 |
 | Time | 2 hours |
 | You finish when | `lab check p03` shows every gate as PASS |
-| Demo video | [P3 step by step, 6 min](https://youtu.be/Os461bLqzfo) |
+| Demo video | on the course page when it is ready |
 
 ## What you learn
 
@@ -18,8 +18,8 @@
 - **DVC (Data Version Control)** splits a dataset in two. The data goes to a **cache** on your machine and then to a **remote** storage. Git keeps only a tiny **pointer file** (`.dvc`) with the file's **MD5 hash** and size.
 - An **MD5 hash** is a 32-character fingerprint of a file. Change one byte and the hash changes completely, so two files with the same hash are the same file.
 - Because a commit pins both the code and the data hash, anybody who checks out that commit and runs `dvc pull` gets byte-for-byte the same data. Going back to an old version is `git checkout` of the old pointer followed by `dvc checkout`.
-- **DagsHub** gives every repository a free S3-compatible storage. DVC talks to it exactly as it would talk to Amazon S3; only the address changes.
-- A **secret** is a value GitHub keeps hidden and gives to a workflow at run time. Tokens never go into a file in Git.
+- **Azure Blob Storage** is Microsoft's cloud storage for files. A **storage account** holds **containers** (folders), and DVC keeps your data in one container. **Azure for Students** gives you free credit with your college email, with no card.
+- A **secret** is a value GitHub keeps hidden and gives to a workflow at run time. Keys never go into a file in Git.
 
 ## Core (everyone)
 
@@ -35,7 +35,7 @@ The P3 line tells you **your** number of rows, your seed and your drift. Every s
 ### 2. Install DVC
 
 ```bash
-pip install "dvc[s3]==3.67.1"
+pip install "dvc[azure]==3.67.1"
 dvc --version
 ```
 
@@ -50,32 +50,43 @@ ls -lh data/raw/
 
 It takes about a minute and writes a file of about 1 GB. Try `git add data/raw/loans_big.csv`: Git refuses, because `.gitignore` already keeps CSV files out of Git.
 
-### 4. Create your DagsHub storage and copy your token
+### 4. Create your Azure storage and copy its key
 
-1. Open [dagshub.com](https://dagshub.com) and choose **Sign in with GitHub**. The free plan needs no card.
-2. Click **Create** (top right), then **New Repository**. Name it `mlops-lab-<roll>`, the same name as your GitHub repository, and click **Create Repository**.
-3. Click your picture (top right), then **Your Settings**, then **Tokens**. Copy the **default access token**. Treat it like a password.
+You do this once, in the browser. If Azure does not accept your sign-up, skip to **No Azure account?** at the end of this guide.
+
+1. Open [azure.microsoft.com/free/students](https://azure.microsoft.com/free/students), click **Start free** and sign in with your **ICEM email**. Finish the student verification. No card is needed.
+2. Open [portal.azure.com](https://portal.azure.com). In the search box at the top type **Storage accounts** and open it. Click **Create**.
+3. Fill in the **Basics** tab:
+   - **Subscription:** Azure for Students
+   - **Resource group:** click **Create new**, type `mlops-lab`, click **OK**
+   - **Storage account name:** `saffron` + your roll number + your initials, all lowercase, for example `saffron98tm`. Only letters and digits, 3 to 24 characters. If the name is taken, add another letter.
+   - **Region:** (Asia Pacific) Central India
+   - **Primary service:** Azure Blob Storage or Azure Data Lake Storage Gen 2
+   - **Performance:** Standard. **Redundancy:** Locally-redundant storage (LRS)
+4. Click **Review + create**, then **Create**. After about a minute click **Go to resource**.
+   If the deployment fails with *disallowed by Azure* or *region*, your subscription allows only some regions: the error lists them. Create the account again and pick one region from that list.
+5. In the left menu open **Data storage**, then **Containers**. Click **+ Container** (or **+ Add container**), name it `dvc`, click **Create**.
+6. In the left menu open **Security + networking**, then **Access keys**. Under **key1**, click **Show** next to **Connection string** and copy it. Treat it like a password: anybody with it can read and delete your storage.
 
 ### 5. Tell DVC where the storage is
 
-Replace `<dagshub-user>` with your DagsHub username and `<roll>` with your roll number:
+Replace `<account>` with your storage account name (for example `saffron98tm`):
 
 ```bash
 dvc init
-dvc remote add -d storage s3://dvc
-dvc remote modify storage endpointurl https://dagshub.com/<dagshub-user>/mlops-lab-<roll>.s3
+dvc remote add -d storage azure://dvc
+dvc remote modify storage account_name <account>
 cat .dvc/config
 ```
 
-Now give DVC the token. The first line asks for it without showing it: paste the token and press Enter (nothing appears on the screen, which is normal). `--local` writes it into `.dvc/config.local`, a file DVC never lets Git commit:
+`azure://dvc` means the container `dvc` in your storage account. Now give DVC the key. The first line asks for the connection string without showing it: paste it and press Enter (nothing appears on the screen, which is normal). `--local` writes it into `.dvc/config.local`, a file DVC never lets Git commit:
 
 ```bash
-read -s -p "DagsHub token: " TOKEN; echo
-dvc remote modify --local storage access_key_id "$TOKEN"
-dvc remote modify --local storage secret_access_key "$TOKEN"
+read -s -p "Connection string: " KEY; echo
+dvc remote modify --local storage connection_string "$KEY"
 ```
 
-DagsHub uses the same token for both values. Typing the token straight into a command would leave it in your shell history; `read -s` does not.
+Typing the key straight into a command would leave it in your shell history; `read -s` does not.
 
 ### 6. Track the file
 
@@ -92,7 +103,7 @@ The pointer file holds the `md5` and the `size` of your data. Write the MD5 in y
 dvc push
 ```
 
-About a minute later the data is in your DagsHub storage. Open your DagsHub repository: the storage now holds one file. Now commit only the small files:
+About a minute later the data is in your Azure storage. In the portal, open your storage account, **Containers**, `dvc`: it now holds a folder `files` with your data inside. Now commit only the small files:
 
 ```bash
 git add .gitignore .dvc/config .dvc/.gitignore .dvcignore data/raw/loans_big.csv.dvc
@@ -122,11 +133,10 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install "dvc[s3]==3.67.1"
-      - name: Pull the data from DagsHub
+      - run: pip install "dvc[azure]==3.67.1"
+      - name: Pull the data from Azure
         env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.DAGSHUB_TOKEN }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.DAGSHUB_TOKEN }}
+          AZURE_STORAGE_CONNECTION_STRING: ${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}
         run: dvc pull
       - name: Same bytes as the pointer
         run: |
@@ -145,9 +155,9 @@ git push
 
 ### 9. Watch it fail, then add the secret
 
-In the **Actions** tab, the **data** run turns **red**. Open the failed step: DVC could not get the data because the runner has no token. `lab check p03` looks for this red run.
+In the **Actions** tab, the **data** run turns **red**. Open the failed step: DVC could not get the data because the runner has no key. `lab check p03` looks for this red run.
 
-Add the token as a secret: on GitHub, open your repository, **Settings**, **Secrets and variables**, **Actions**, **New repository secret**. Name: `DAGSHUB_TOKEN`. Secret: your DagsHub token. Click **Add secret**.
+Add the key as a secret: on GitHub, open your repository, **Settings**, **Secrets and variables**, **Actions**, **New repository secret**. Name: `AZURE_STORAGE_CONNECTION_STRING`. Secret: your connection string from step 4. Click **Add secret**. DVC reads this variable when `.dvc/config.local` is not there, as on the runner.
 
 Back in **Actions**, open the red run and click **Re-run jobs**, then **Re-run all jobs**. This time the run is **green**, and the last step prints `data/raw/loans_big.csv: OK`: a fresh machine got exactly your bytes.
 
@@ -203,15 +213,42 @@ Add a step to `data.yml` that reads the pulled file in chunks with pandas and pr
 | Gate | |
 |---|---|
 | DVC installed | |
-| DVC has a default S3 remote | `dvc remote add -d` |
-| The remote points at your DagsHub repository | `endpointurl` |
-| No token in Git | keys only in `.dvc/config.local` |
+| DVC has a default remote | `dvc remote add -d` |
+| The remote points at your Azure storage account | `azure://dvc` and `account_name` |
+| No key in Git | the connection string only in `.dvc/config.local` |
 | `loans_big.csv` is tracked by DVC, never by Git | a `.dvc` pointer, and the CSV never committed |
 | The dataset is yours | rows and seed from `lab variant`, about 1 GB |
 | Your file matches its pointer | `dvc status` |
-| Every version is in your DagsHub storage | `dvc push` for both versions |
+| Every version is in your Azure storage | `dvc push` for both versions |
 | Two data versions committed | two different MD5s in the history of the pointer |
-| A workflow pulls with the `DAGSHUB_TOKEN` secret and checks the MD5 | |
+| A workflow pulls with the `AZURE_STORAGE_CONNECTION_STRING` secret and checks the MD5 | |
 | Everything is committed and pushed | |
 | GitHub Actions pulled your current version and the MD5 matched | |
-| You saw the data job fail before the token was added | |
+| You saw the data job fail before the key was added | |
+
+## No Azure account?
+
+Use this only if Azure for Students does not accept your sign-up; tell your teacher first. The storage is then a folder inside your codespace, outside your repository. The DVC commands are the same; only the remote changes, and instead of GitHub Actions a **second copy** of your repository pulls the data.
+
+Do steps 1 to 3 as written. Skip step 4. Replace step 5 with:
+
+```bash
+mkdir -p /workspaces/dvc-storage
+dvc init
+dvc remote add -d storage /workspaces/dvc-storage
+cat .dvc/config
+```
+
+Do steps 6 and 7 as written (in step 7, open `/workspaces/dvc-storage` instead of the portal: `ls /workspaces/dvc-storage/files/md5`). Skip steps 8 and 9. Do step 10 without the workflow, and step 11 as written. Then pull into a second copy, the way a colleague would get your data:
+
+```bash
+cd /workspaces
+git clone "$(git -C mlops-lab-<roll> remote get-url origin)" p03-second-copy
+cd p03-second-copy
+dvc pull
+md5sum data/raw/loans_big.csv
+cd /workspaces/mlops-lab-<roll>
+lab check p03
+```
+
+The MD5 in the second copy is the same as in your pointer file. `lab check p03` sees the codespace storage and checks the second copy in place of the two GitHub Actions gates. Delete your codespace only after your viva: the storage folder lives inside it.
