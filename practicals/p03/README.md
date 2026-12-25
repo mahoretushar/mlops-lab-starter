@@ -219,6 +219,18 @@ dvc checkout
 lab check p03
 ```
 
+### 12. Free the space (after your teacher has checked P3)
+
+The disk of your codespace counts against your free GitHub storage: 15 GB-months a month on a free account (20 with the GitHub Student Developer Pack), and a stopped codespace still counts. When it runs out, GitHub refuses to start any codespace until the next month. Your data is safe in Azure, so delete the local copies:
+
+```bash
+rm data/raw/loans_big.csv
+rm -rf .dvc/cache
+du -sh /workspaces
+```
+
+`dvc pull` brings the current version back whenever you need it (`lab check p03` passes again after it). Keep only one codespace: delete any other one on github.com/codespaces (**...**, **Delete**), and stop this one at the end of every session.
+
 ## Experiment (try and record)
 
 Record each result in your notebook: what you did, what you saw.
@@ -275,4 +287,4 @@ cd /workspaces/mlops-lab-<roll>
 lab check p03
 ```
 
-The MD5 in the second copy is the same as in your pointer file. `lab check p03` sees the codespace storage and checks the second copy in place of the two GitHub Actions gates. Delete your codespace only after your viva: the storage folder lives inside it.
+The MD5 in the second copy is the same as in your pointer file. `lab check p03` sees the codespace storage and checks the second copy in place of the two GitHub Actions gates. Delete your codespace only after your viva: the storage folder lives inside it. To free space after your viva, delete the second copy and the local data (`rm -rf /workspaces/p03-second-copy data/raw/loans_big.csv .dvc/cache`), but keep `/workspaces/dvc-storage`: it holds your only stored copy.
